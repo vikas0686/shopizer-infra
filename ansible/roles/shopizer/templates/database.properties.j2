@@ -1,0 +1,22 @@
+##
+## db config
+##
+
+#MYSQL
+db.jdbcUrl=jdbc:mysql://{{ db_host }}:{{ db_port }}/{{ db_name }}?autoReconnect=true&useUnicode=true&characterEncoding=UTF-8
+db.user={{ db_user }}
+db.password={{ db_password }}
+db.driverClass=com.mysql.cj.jdbc.Driver
+hibernate.dialect=org.hibernate.dialect.MySQL5InnoDBDialect
+db.preferredTestQuery=SELECT 1
+
+db.show.sql=false
+db.schema={{ db_name }}
+hibernate.hbm2ddl.auto=update
+
+##
+#configuration connection pool
+##
+db.initialPoolSize=4
+db.minPoolSize=4
+db.maxPoolSize=4

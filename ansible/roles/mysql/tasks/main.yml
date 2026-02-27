@@ -1,0 +1,49 @@
+---
+# MySQL Role - Install and configure MySQL
+
+- name: Check if MySQL is installed
+  command: mysql --version
+  register: mysql_check
+  ignore_errors: yes
+  changed_when: false
+
+- name: Install MySQL (macOS)
+  community.general.homebrew:
+    name: mysql
+    state: present
+  when: 
+    - ansible_os_family == "Darwin"
+    - mysql_check.rc != 0
+
+- name: Start MySQL service (macOS)
+  command: brew services start mysql
+  when: ansible_os_family == "Darwin"
+  changed_when: false
+
+- name: Wait for MySQL to start
+  wait_for:
+    port: "{{ db_port }}"
+    delay: 5
+    timeout: 60
+
+- name: Set MySQL root password
+  command: >
+    mysql -u root -e "ALTER USER 'root'@'localhost' IDENTIFIED BY '{{ mysql_root_password }}';"
+  ignore_errors: yes
+  no_log: true
+
+- name: Create MySQL database
+  community.mysql.mysql_db:
+    name: "{{ db_name }}"
+    state: present
+    login_user: root
+    login_password: "{{ mysql_root_password }}"
+    encoding: utf8mb4
+    collation: utf8mb4_unicode_ci
+
+- name: Display MySQL status
+  debug:
+    msg:
+      - "MySQL installed and configured"
+      - "Database: {{ db_name }}"
+      - "Port: {{ db_port }}"

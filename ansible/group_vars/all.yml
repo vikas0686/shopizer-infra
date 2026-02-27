@@ -1,0 +1,56 @@
+---
+# Shopizer Infrastructure Variables
+
+# Application Configuration
+app_name: shopizer
+app_version: latest
+app_port: 8080
+app_user: shopizer
+app_group: shopizer
+app_home: /opt/shopizer
+
+# Java Configuration
+java_version: 17
+java_opts: "-Xms512m -Xmx2g -XX:+UseG1GC"
+
+# Database Configuration
+db_host: localhost
+db_port: 3306
+db_name: SALESMANAGER
+db_user: root
+db_password: password
+
+# MySQL Configuration
+mysql_root_password: password
+mysql_databases:
+  - name: "{{ db_name }}"
+    encoding: utf8mb4
+    collation: utf8mb4_unicode_ci
+
+mysql_users:
+  - name: "{{ db_user }}"
+    password: "{{ db_password }}"
+    priv: "{{ db_name }}.*:ALL"
+    host: "%"
+
+# Spring Profile
+spring_profile: local
+
+# GitHub Configuration (for artifact download)
+github_repo: vikas0686/shopizer
+github_token: ""  # Set via environment variable or vault
+
+# Deployment Configuration
+deploy_dir: "{{ app_home }}/releases"
+current_release_link: "{{ app_home }}/current"
+shared_dir: "{{ app_home }}/shared"
+keep_releases: 5
+
+# Nginx Configuration (optional)
+nginx_enabled: false
+nginx_server_name: localhost
+nginx_ssl_enabled: false
+
+# Monitoring
+monitoring_enabled: true
+log_dir: /var/log/shopizer

@@ -1,0 +1,21 @@
+[Unit]
+Description=Shopizer E-commerce Application
+After=network.target mysql.service
+Wants=mysql.service
+
+[Service]
+Type=simple
+User={{ app_user }}
+Group={{ app_group }}
+WorkingDirectory={{ app_home }}
+ExecStart=/usr/bin/java {{ java_opts }} \
+  -Dspring.profiles.active={{ spring_profile }} \
+  -Dspring.config.additional-location=file:{{ shared_dir }}/ \
+  -jar {{ current_release_link }}/shopizer.jar
+Restart=on-failure
+RestartSec=10
+StandardOutput=append:{{ shared_dir }}/logs/shopizer.log
+StandardError=append:{{ shared_dir }}/logs/shopizer-error.log
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,56 @@
+---
+# Shopizer Role - Setup application structure and service
+
+- name: Create application user
+  user:
+    name: "{{ app_user }}"
+    group: "{{ app_group }}"
+    system: yes
+    create_home: no
+    shell: /bin/false
+  when: ansible_os_family != "Darwin"
+
+- name: Create application directories
+  file:
+    path: "{{ item }}"
+    state: directory
+    owner: "{{ app_user if ansible_os_family != 'Darwin' else ansible_user_id }}"
+    group: "{{ app_group if ansible_os_family != 'Darwin' else ansible_user_gid }}"
+    mode: '0755'
+  loop:
+    - "{{ app_home }}"
+    - "{{ deploy_dir }}"
+    - "{{ shared_dir }}"
+    - "{{ shared_dir }}/logs"
+    - "{{ shared_dir }}/files"
+
+- name: Create database properties file
+  template:
+    src: database.properties.j2
+    dest: "{{ shared_dir }}/database.properties"
+    owner: "{{ app_user if ansible_os_family != 'Darwin' else ansible_user_id }}"
+    group: "{{ app_group if ansible_os_family != 'Darwin' else ansible_user_gid }}"
+    mode: '0600'
+
+- name: Create systemd service file (Linux)
+  template:
+    src: shopizer.service.j2
+    dest: /etc/systemd/system/shopizer.service
+    mode: '0644'
+  when: ansible_os_family != "Darwin"
+  notify: reload systemd
+
+- name: Create LaunchDaemon plist (macOS)
+  template:
+    src: com.shopizer.app.plist.j2
+    dest: ~/Library/LaunchAgents/com.shopizer.app.plist
+    mode: '0644'
+  when: ansible_os_family == "Darwin"
+
+- name: Display setup information
+  debug:
+    msg:
+      - "Shopizer application structure created"
+      - "Home: {{ app_home }}"
+      - "Releases: {{ deploy_dir }}"
+      - "Shared: {{ shared_dir }}"

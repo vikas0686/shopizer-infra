@@ -1,0 +1,12 @@
+#!/bin/bash
+# Start MySQL if not running
+if ! pgrep -x mysqld > /dev/null; then
+    nohup mysqld --user=mysql --datadir=/var/lib/mysql > /var/log/mysql.log 2>&1 &
+    sleep 5
+fi
+
+# Start Shopizer
+/opt/java/openjdk/bin/java {{ java_opts }} \
+  -Dspring.profiles.active={{ spring_profile }} \
+  -Dspring.config.additional-location=file:{{ shared_dir }}/ \
+  -jar {{ current_release_link }}/shopizer.jar

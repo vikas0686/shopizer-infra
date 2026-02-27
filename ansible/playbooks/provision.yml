@@ -1,0 +1,48 @@
+---
+- name: Provision Shopizer Infrastructure
+  hosts: shopizer
+  become: yes
+  gather_facts: yes
+
+  tasks:
+    - name: Start MariaDB
+      shell: |
+        nohup mysqld --user=mysql --datadir=/var/lib/mysql > /var/log/mysql/mysql.log 2>&1 &
+        sleep 3
+      tags: [mysql]
+
+    - name: Create database
+      shell: |
+        mysql -e "CREATE DATABASE IF NOT EXISTS {{ db_name }};" 2>/dev/null || true
+        mysql -e "ALTER USER 'root'@'localhost' IDENTIFIED BY '{{ mysql_root_password }}';" 2>/dev/null || true
+        mysql -e "FLUSH PRIVILEGES;" 2>/dev/null || true
+      tags: [mysql]
+
+    - name: Create application directories
+      file:
+        path: "{{ item }}"
+        state: directory
+        mode: '0755'
+      loop:
+        - "{{ app_home }}"
+        - "{{ deploy_dir }}"
+        - "{{ shared_dir }}"
+        - "{{ shared_dir }}/logs"
+        - "{{ shared_dir }}/files"
+      tags: [shopizer]
+
+    - name: Create database properties file
+      template:
+        src: ../roles/shopizer/templates/database.properties.j2
+        dest: "{{ shared_dir }}/database.properties"
+        mode: '0600'
+      tags: [shopizer]
+
+  post_tasks:
+    - name: Display deployment information
+      debug:
+        msg:
+          - "Shopizer provisioning completed!"
+          - "Application home: {{ app_home }}"
+          - "Database: {{ db_name }}"
+      tags: [always]

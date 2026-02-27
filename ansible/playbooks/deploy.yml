@@ -1,0 +1,51 @@
+---
+- name: Deploy Shopizer Application
+  hosts: shopizer
+  become: yes
+  gather_facts: yes
+
+  vars:
+    artifact_url: "{{ lookup('env', 'ARTIFACT_URL') | default('') }}"
+    local_jar: "{{ lookup('env', 'LOCAL_JAR') | default('') }}"
+    timestamp: "{{ ansible_date_time.epoch }}"
+    release_dir: "{{ deploy_dir }}/{{ timestamp }}"
+
+  tasks:
+    - name: Create release directory
+      file:
+        path: "{{ release_dir }}"
+        state: directory
+        mode: '0755'
+
+    - name: Copy local JAR
+      copy:
+        src: "{{ local_jar }}"
+        dest: "{{ release_dir }}/shopizer.jar"
+        mode: '0644'
+        remote_src: yes
+      when: local_jar != ''
+
+    - name: Update current release symlink
+      file:
+        src: "{{ release_dir }}"
+        dest: "{{ current_release_link }}"
+        state: link
+
+    - name: Create startup script
+      template:
+        src: ../roles/shopizer/templates/start-shopizer.sh.j2
+        dest: "{{ app_home }}/start-shopizer.sh"
+        mode: '0755'
+
+    - name: Start application
+      shell: |
+        nohup {{ app_home }}/start-shopizer.sh > {{ shared_dir }}/logs/shopizer.log 2>&1 &
+      args:
+        executable: /bin/bash
+
+    - name: Display deployment status
+      debug:
+        msg:
+          - "Deployment completed!"
+          - "Release: {{ timestamp }}"
+          - "Application URL: http://localhost:{{ app_port }}"

@@ -1,0 +1,17 @@
+---
+# Handlers for Shopizer role
+
+- name: reload systemd
+  systemd:
+    daemon_reload: yes
+  when: ansible_os_family != "Darwin"
+
+- name: restart shopizer
+  systemd:
+    name: shopizer
+    state: restarted
+  when: ansible_os_family != "Darwin"
+
+- name: restart shopizer macos
+  command: launchctl unload ~/Library/LaunchAgents/com.shopizer.app.plist && launchctl load ~/Library/LaunchAgents/com.shopizer.app.plist
+  when: ansible_os_family == "Darwin"

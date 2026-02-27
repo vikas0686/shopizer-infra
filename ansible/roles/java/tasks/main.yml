@@ -1,0 +1,32 @@
+---
+# Java Role - Install and configure Java
+
+- name: Check if Java is installed
+  command: java -version
+  register: java_check
+  ignore_errors: yes
+  changed_when: false
+
+- name: Install Java {{ java_version }} (macOS)
+  community.general.homebrew_cask:
+    name: temurin{{ java_version }}
+    state: present
+  when: 
+    - ansible_os_family == "Darwin"
+    - java_check.rc != 0
+
+- name: Set JAVA_HOME
+  lineinfile:
+    path: ~/.zshrc
+    line: 'export JAVA_HOME=$(/usr/libexec/java_home -v {{ java_version }})'
+    create: yes
+  when: ansible_os_family == "Darwin"
+
+- name: Verify Java installation
+  command: java -version
+  register: java_version_output
+  changed_when: false
+
+- name: Display Java version
+  debug:
+    var: java_version_output.stderr_lines
